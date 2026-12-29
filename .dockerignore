@@ -1,0 +1,4 @@
+target/
+.git/
+*.mp3
+*.log

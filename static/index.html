@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhuongAnh Speech — C1 English Text-to-MP3 Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121933;
+      --surface-2: #192347;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --danger: #f43f5e;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top right, #1b2550 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #22d3ee);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    .badge.green {
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(18, 25, 51, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .samples-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sample-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sample-chip:hover {
+      border-color: var(--accent);
+      color: #fff;
+      background: var(--accent-soft);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      resize: vertical;
+      background: #0d1328;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      padding: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .text-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: #64748b; }
+
+    .segments-box {
+      margin-top: 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .segments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .segment-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #0d1328;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      transition: border-color 0.15s;
+    }
+
+    .segment-item:hover { border-color: rgba(99, 102, 241, 0.45); }
+
+    .seg-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #a5b4fc;
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .seg-text { flex: 1; color: #e2e8f0; }
+
+    .seg-play {
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-play:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .seg-play:disabled { opacity: 0.5; cursor: wait; }
+
+    /* Controls panel */
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 7px;
+    }
+
+    .val-pill {
+      font-size: 0.76rem;
+      color: #a5b4fc;
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: #0d1328;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      background: #0d1328;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn.active, .preset-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mode-btn {
+      background: #0d1328;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .checkbox-row input {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.35);
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn-primary:hover { opacity: 0.95; }
+    .btn-primary:active { transform: scale(0.99); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+    .result-card {
+      margin-top: 20px;
+      display: none;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(18, 25, 51, 0.92));
+    }
+
+    .result-card.visible { display: block; }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .result-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    audio {
+      width: 100%;
+      margin: 10px 0 14px;
+      border-radius: 10px;
+    }
+
+    .player-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-download {
+      background: var(--emerald);
+      color: #052e16;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-download:hover { filter: brightness(1.06); }
+
+    .error-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+      font-size: 0.84rem;
+    }
+
+    .error-box.visible { display: block; }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">PA</div>
+        <div>
+          <h1>PhuongAnh Speech</h1>
+          <p>Chuyển văn bản sang MP3 tiếng Anh chuẩn C1 — chuyên dụng luyện biên &amp; phiên dịch</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge">Rust + Edge Neural TTS</span>
+        <span class="badge green">Miễn phí 100%</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: TEXT & SEGMENT PREVIEW -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. Văn bản tiếng Anh luyện dịch</span>
+          <div class="text-actions">
+            <button class="btn-ghost" id="btnPaste">Dán văn bản</button>
+            <button class="btn-ghost" id="btnClear">Xóa</button>
+          </div>
+        </div>
+
+        <div class="samples-bar" id="samplesBar">
+          <!-- Loaded dynamically -->
+        </div>
+
+        <textarea id="textInput" placeholder="Dán đoạn văn, bài báo, hoặc transcript tiếng Anh C1 vào đây...&#10;&#10;Mẹo: Bấm vào các bài mẫu C1 phía trên để thử ngay!"></textarea>
+
+        <div class="meta-row">
+          <span id="textStats">0 từ • 0 / 15.000 ký tự • ~0 giây đọc</span>
+          <span id="segmentCountLabel">0 đoạn</span>
+        </div>
+
+        <div class="segments-box">
+          <div class="card-title" style="margin-bottom: 10px;">
+            <span>Xem trước phân câu (Bấm nghe thử từng câu để luyện dịch)</span>
+          </div>
+          <div class="segments-list" id="segmentsList">
+            <div style="color: var(--muted); font-size: 0.85rem;">Nhập văn bản ở trên để xem cách tách câu tự động.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: C1 VOICE & INTERPRETING SETTINGS -->
+      <div>
+        <div class="card">
+          <div class="card-title">2. Cấu hình giọng C1 &amp; Luyện dịch</div>
+
+          <div class="field">
+            <label for="voiceSelect">Giọng đọc chuẩn bản xứ</label>
+            <select id="voiceSelect"></select>
+          </div>
+
+          <div class="field">
+            <label for="rateRange">
+              <span>Tốc độ đọc</span>
+              <span class="val-pill" id="rateValue">Chuẩn (0%)</span>
+            </label>
+            <input type="range" id="rateRange" min="-35" max="35" step="5" value="0" />
+            <div class="preset-row">
+              <button type="button" class="preset-btn" data-rate="-15">Chậm (-15%)</button>
+              <button type="button" class="preset-btn active" data-rate="0">Chuẩn (0%)</button>
+              <button type="button" class="preset-btn" data-rate="15">Nhanh (+15%)</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Khoảng nghỉ giữa các câu (để kịp dịch nói)</label>
+            <div class="mode-grid" id="pauseModeGroup">
+              <button type="button" class="mode-btn active" data-mode="dynamic">Nghỉ động ⭐</button>
+              <button type="button" class="mode-btn" data-mode="fixed">Nghỉ cố định</button>
+              <button type="button" class="mode-btn" data-mode="none">Đọc liên tục</button>
+            </div>
+
+            <div id="dynamicPauseControl" style="margin-top: 12px;">
+              <label for="pauseMultiplierRange" style="font-weight: 500; font-size: 0.8rem;">
+                <span>Hệ số thời gian nghỉ theo độ dài câu</span>
+                <span class="val-pill" id="pauseMultiplierValue">1.2x + 1s</span>
+              </label>
+              <input type="range" id="pauseMultiplierRange" min="0.6" max="2.2" step="0.1" value="1.2" />
+              <div class="hint">Câu ngắn nghỉ ngắn, câu dài nghỉ dài — chuẩn luyện phiên dịch nối tiếp.</div>
+            </div>
+
+            <div id="fixedPauseControl" style="margin-top: 12px; display: none;">
+              <label for="pauseSecondsRange" style="font-weight: 500; font-size: 0.8rem;">
+                <span>Thời gian nghỉ sau mỗi câu</span>
+                <span class="val-pill" id="pauseSecondsValue">3.5 giây</span>
+              </label>
+              <input type="range" id="pauseSecondsRange" min="1" max="12" step="0.5" value="3.5" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Số lần đọc mỗi câu (Shadowing / Nghe kỹ)</label>
+            <div class="mode-grid" style="grid-template-columns: 1fr 1fr;" id="repeatGroup">
+              <button type="button" class="mode-btn active" data-repeat="1">Đọc 1 lần</button>
+              <button type="button" class="mode-btn" data-repeat="2">Lặp lại 2 lần</button>
+            </div>
+            <label class="checkbox-row" id="slowFirstRow" style="display: none;">
+              <input type="checkbox" id="repeatSlowFirst" checked />
+              <span>Lần 1 đọc chậm hơn (-15%) để bắt ý, lần 2 đọc tốc độ chuẩn</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="checkbox-row">
+              <input type="checkbox" id="splitClauses" />
+              <span>Tách thêm mệnh đề dài (&gt;18 từ) tại dấu phẩy / chấm phẩy để dễ dịch hơn</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="fileNameInput">Tên file MP3 tải về</label>
+            <input type="text" id="fileNameInput" value="luyen-dich-c1" placeholder="nhap-ten-file" />
+          </div>
+
+          <button class="btn-primary" id="btnGenerate">
+            <span>Tạo File MP3 Luyện Dịch</span>
+          </button>
+
+          <div class="error-box" id="errorBox"></div>
+        </div>
+
+        <!-- RESULT AUDIO PLAYER -->
+        <div class="card result-card" id="resultCard">
+          <div class="result-header">
+            <strong style="color: #6ee7b7;">File MP3 đã sẵn sàng!</strong>
+            <div class="result-stats" id="resultStats"></div>
+          </div>
+
+          <audio id="audioPlayer" controls></audio>
+
+          <div class="player-actions">
+            <a class="btn-download" id="downloadLink" download="luyen-dich-c1.mp3">
+              ⬇ Tải xuống MP3
+            </a>
+            <button type="button" class="btn-ghost" id="btnBack5">-5s</button>
+            <button type="button" class="btn-ghost" id="btnFwd5">+5s</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="miniAudio" style="display:none;"></audio>
+
+  <script>
+    const state = {
+      pauseMode: 'dynamic',
+      repeatCount: 1,
+      currentBlobUrl: null,
+      miniBlobUrl: null,
+      previewTimer: null,
+      samples: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    async function init() {
+      try {
+        const [voicesRes, samplesRes] = await Promise.all([
+          fetch('/api/voices'),
+          fetch('/api/samples'),
+        ]);
+        const voices = await voicesRes.json();
+        const samples = await samplesRes.json();
+        state.samples = samples;
+
+        // Populate voices grouped by accent
+        const groups = {};
+        voices.forEach((v) => {
+          if (!groups[v.accent]) groups[v.accent] = [];
+          groups[v.accent].push(v);
+        });
+
+        const select = $('voiceSelect');
+        select.innerHTML = '';
+        for (const [accent, list] of Object.entries(groups)) {
+          const og = document.createElement('optgroup');
+          og.label = accent;
+          list.forEach((v) => {
+            const opt = document.createElement('option');
+            opt.value = v.id;
+            opt.textContent = `${v.flag} ${v.name} (${v.gender}) — ${v.style}`;
+            og.appendChild(opt);
+          });
+          select.appendChild(og);
+        }
+
+        // Populate sample chips
+        const bar = $('samplesBar');
+        bar.innerHTML = '';
+        samples.forEach((s) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sample-chip';
+          btn.textContent = `📄 ${s.title}`;
+          btn.onclick = () => {
+            $('textInput').value = s.text;
+            $('fileNameInput').value = s.id + '-c1';
+            schedulePreview();
+          };
+          bar.appendChild(btn);
+        });
+
+        // Preload first C1 sample so the user can test right away
+        if (samples.length > 0 && !$('textInput').value.trim()) {
+          $('textInput').value = samples[0].text;
+          $('fileNameInput').value = samples[0].id + '-c1';
+          schedulePreview();
+        }
+      } catch (e) {
+        showError('Không tải được danh sách giọng đọc từ server.');
+      }
+    }
+
+    function showError(msg) {
+      const box = $('errorBox');
+      if (!msg) {
+        box.classList.remove('visible');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.add('visible');
+      }
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.round(ms / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return mins > 0 ? `${mins}p ${secs}s` : `${secs}s`;
+    }
+
+    function schedulePreview() {
+      clearTimeout(state.previewTimer);
+      state.previewTimer = setTimeout(updatePreview, 220);
+    }
+
+    async function updatePreview() {
+      const text = $('textInput').value;
+      const chars = text.length;
+      if (!text.trim()) {
+        $('textStats').textContent = `0 từ • ${chars} / 15.000 ký tự • ~0 giây đọc`;
+        $('segmentCountLabel').textContent = '0 đoạn';
+        $('segmentsList').innerHTML =
+          '<div style="color: var(--muted); font-size: 0.85rem;">Nhập văn bản ở trên để xem cách tách câu tự động.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/preview-segments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            split_clauses: $('splitClauses').checked,
+          }),
+        });
+        const data = await res.json();
+        $('textStats').textContent = `${data.word_count} từ • ${chars.toLocaleString('vi-VN')} / 15.000 ký tự • ~${data.estimated_speak_seconds}s đọc gốc`;
+        $('segmentCountLabel').textContent = `${data.segments.length} câu/đoạn`;
+
+        const list = $('segmentsList');
+        list.innerHTML = '';
+        data.segments.forEach((seg, idx) => {
+          const item = document.createElement('div');
+          item.className = 'segment-item';
+
+          const num = document.createElement('div');
+          num.className = 'seg-num';
+          num.textContent = idx + 1;
+
+          const txt = document.createElement('div');
+          txt.className = 'seg-text';
+          txt.textContent = seg;
+
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'seg-play';
+          playBtn.textContent = '▶ Nghe';
+          playBtn.onclick = () => playSingleSegment(seg, playBtn);
+
+          item.append(num, txt, playBtn);
+          list.appendChild(item);
+        });
+      } catch (e) {
+        // ignore transient preview error
+      }
+    }
+
+    async function playSingleSegment(segText, btn) {
+      const origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '...';
+      showError('');
+      try {
+        const res = await fetch('/api/synthesize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: segText,
+            voice: $('voiceSelect').value,
+            rate: parseInt($('rateRange').value, 10),
+            pitch: 0,
+            pause_mode: 'none',
+            repeat_count: 1,
+            split_clauses: false,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: 'Lỗi tạo âm thanh' }));
+          throw new Error(err.error || 'Lỗi tạo âm thanh');
+        }
+        const blob = await res.blob();
+        if (state.miniBlobUrl) URL.revokeObjectURL(state.miniBlobUrl);
+        state.miniBlobUrl = URL.createObjectURL(blob);
+        const mini = $('miniAudio');
+        mini.src = state.miniBlobUrl;
+        await mini.play();
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
+    }
+
+    async function generateFullMp3() {
+      const text = $('textInput').value.trim();
+      if (!text) {
+        showError('Vui lòng nhập đoạn văn tiếng Anh trước khi tạo file MP3.');
+        return;
+      }
+
+      showError('');
+      const btn = $('btnGenerate');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span><span>Đang tổng hợp giọng C1 &amp; ghép khoảng nghỉ...</span>';
+
+      try {
+        const payload = {
+          text,
+          voice: $('voiceSelect').value,
+          rate: parseInt($('rateRange').value, 10),
+          pitch: 0,
+          pause_mode: state.pauseMode,
+          pause_seconds: parseFloat($('pauseSecondsRange').value),
+          pause_multiplier: parseFloat($('pauseMultiplierRange').value),
+          repeat_count: state.repeatCount,
+          repeat_slow_first: $('repeatSlowFirst').checked,
+          split_clauses: $('splitClauses').checked,
+        };
+
+        const res = await fetch('/api/synthesize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: 'Không thể tạo file MP3.' }));
+          throw new Error(err.error || 'Không thể tạo file MP3.');
+        }
+
+        const segCount = res.headers.get('x-segment-count') || '?';
+        const durationMs = parseInt(res.headers.get('x-total-duration-ms') || '0', 10);
+        const blob = await res.blob();
+
+        if (state.currentBlobUrl) URL.revokeObjectURL(state.currentBlobUrl);
+        state.currentBlobUrl = URL.createObjectURL(blob);
+
+        const audio = $('audioPlayer');
+        audio.src = state.currentBlobUrl;
+        audio.load();
+
+        const rawName = ($('fileNameInput').value || 'phuonganhspeech-c1')
+          .trim()
+          .replace(/[^a-zA-Z0-9-_]+/g, '-');
+        const dl = $('downloadLink');
+        dl.href = state.currentBlobUrl;
+        dl.download = `${rawName || 'phuonganhspeech-c1'}.mp3`;
+
+        const sizeKb = Math.round(blob.size / 1024);
+        $('resultStats').innerHTML = `
+          <span class="badge">${segCount} đoạn</span>
+          <span class="badge green">${formatDuration(durationMs)}</span>
+          <span class="badge">${sizeKb} KB</span>
+        `;
+
+        $('resultCard').classList.add('visible');
+        $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Tạo File MP3 Luyện Dịch</span>';
+      }
+    }
+
+    // Event bindings
+    $('textInput').addEventListener('input', schedulePreview);
+    $('splitClauses').addEventListener('change', updatePreview);
+
+    $('btnClear').onclick = () => {
+      $('textInput').value = '';
+      updatePreview();
+    };
+
+    $('btnPaste').onclick = async () => {
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (clip) {
+          $('textInput').value = clip;
+          updatePreview();
+        }
+      } catch {
+        showError('Trình duyệt chưa cấp quyền dán tự động — hãy bấm Ctrl+V vào ô văn bản.');
+      }
+    };
+
+    $('rateRange').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      $('rateValue').textContent = v === 0 ? 'Chuẩn (0%)' : `${v > 0 ? '+' : ''}${v}%`;
+      document.querySelectorAll('.preset-btn').forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.rate, 10) === v);
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const v = btn.dataset.rate;
+        $('rateRange').value = v;
+        $('rateRange').dispatchEvent(new Event('input'));
+      };
+    });
+
+    document.querySelectorAll('#pauseModeGroup .mode-btn').forEach((btn) => {
+      btn.onclick = () => {
+        state.pauseMode = btn.dataset.mode;
+        document.querySelectorAll('#pauseModeGroup .mode-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        $('dynamicPauseControl').style.display = state.pauseMode === 'dynamic' ? 'block' : 'none';
+        $('fixedPauseControl').style.display = state.pauseMode === 'fixed' ? 'block' : 'none';
+      };
+    });
+
+    $('pauseMultiplierRange').addEventListener('input', (e) => {
+      $('pauseMultiplierValue').textContent = `${parseFloat(e.target.value).toFixed(1)}x + 1s`;
+    });
+
+    $('pauseSecondsRange').addEventListener('input', (e) => {
+      $('pauseSecondsValue').textContent = `${parseFloat(e.target.value).toFixed(1)} giây`;
+    });
+
+    document.querySelectorAll('#repeatGroup .mode-btn').forEach((btn) => {
+      btn.onclick = () => {
+        state.repeatCount = parseInt(btn.dataset.repeat, 10);
+        document.querySelectorAll('#repeatGroup .mode-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        $('slowFirstRow').style.display = state.repeatCount === 2 ? 'flex' : 'none';
+      };
+    });
+
+    $('btnGenerate').onclick = generateFullMp3;
+
+    $('btnBack5').onclick = () => {
+      const a = $('audioPlayer');
+      a.currentTime = Math.max(0, a.currentTime - 5);
+    };
+
+    $('btnFwd5').onclick = () => {
+      const a = $('audioPlayer');
+      a.currentTime = Math.min(a.duration || 0, a.currentTime + 5);
+    };
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[package]
+name = "phuonganhspeech"
+version = "0.1.0"
+edition = "2024"
+description = "C1 English Text-to-MP3 web studio for translation and interpreting practice"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+msedge-tts = { version = "0.4.1", default-features = false, features = ["tokio-runtime"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
