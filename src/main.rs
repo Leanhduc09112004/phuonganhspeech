@@ -1,9 +1,10 @@
+mod extract;
 mod mp3;
 mod splitter;
 mod tts;
 
 use axum::{
-    extract::{DefaultBodyLimit, Json},
+    extract::{DefaultBodyLimit, Json, Multipart},
     http::{header, HeaderValue, StatusCode},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -27,6 +28,13 @@ struct PreviewResponse {
     segments: Vec<String>,
     word_count: usize,
     estimated_speak_seconds: usize,
+}
+
+#[derive(Serialize)]
+struct ExtractResponse {
+    text: String,
+    filename: String,
+    word_count: usize,
 }
 
 #[derive(Serialize)]
@@ -55,8 +63,9 @@ async fn main() {
         .route("/api/voices", get(voices_handler))
         .route("/api/samples", get(samples_handler))
         .route("/api/preview-segments", post(preview_segments_handler))
+        .route("/api/extract-text", post(extract_text_handler))
         .route("/api/synthesize", post(synthesize_handler))
-        .layer(DefaultBodyLimit::max(5 * 1024 * 1024))
+        .layer(DefaultBodyLimit::max(15 * 1024 * 1024))
         .layer(cors);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());
@@ -101,6 +110,63 @@ async fn preview_segments_handler(Json(payload): Json<PreviewRequest>) -> impl I
         word_count,
         estimated_speak_seconds,
     })
+}
+
+async fn extract_text_handler(mut multipart: Multipart) -> Response {
+    while let Ok(Some(field)) = multipart.next_field().await {
+        let filename = field
+            .file_name()
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| "document.txt".to_string());
+
+        let bytes = match field.bytes().await {
+            Ok(b) => b,
+            Err(e) => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(ErrorResponse {
+                        error: format!("Lỗi tải file lên: {e}"),
+                    }),
+                )
+                    .into_response();
+            }
+        };
+
+        let fname_clone = filename.clone();
+        let data = bytes.to_vec();
+        let extracted = tokio::task::spawn_blocking(move || {
+            extract::extract_document_text(&fname_clone, &data)
+        })
+        .await;
+
+        return match extracted {
+            Ok(Ok(text)) => {
+                let word_count = text.split_whitespace().count();
+                Json(ExtractResponse {
+                    text,
+                    filename,
+                    word_count,
+                })
+                .into_response()
+            }
+            Ok(Err(err)) => (StatusCode::BAD_REQUEST, Json(ErrorResponse { error: err })).into_response(),
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ErrorResponse {
+                    error: format!("Lỗi xử lý file: {e}"),
+                }),
+            )
+                .into_response(),
+        };
+    }
+
+    (
+        StatusCode::BAD_REQUEST,
+        Json(ErrorResponse {
+            error: "Không tìm thấy file nào được gửi lên.".to_string(),
+        }),
+    )
+        .into_response()
 }
 
 async fn synthesize_handler(Json(payload): Json<tts::SynthesizeRequest>) -> Response {

@@ -163,10 +163,62 @@
       flex-shrink: 0;
     }
 
-    /* Textarea */
+    /* Textarea & upload controls */
+    .step-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-upload {
+      background: linear-gradient(135deg, #fff0f7, #fce7f3);
+      border: 1.5px solid #f472b6;
+      color: #9d174d;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .btn-upload:hover {
+      background: #fce7f3;
+      border-color: var(--pink-deep);
+      transform: translateY(-1px);
+    }
+
+    .btn-upload:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+    .upload-status {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: #fdf2f8;
+      border: 1.5px solid #fbcfe8;
+      color: #9d174d;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .upload-status.visible { display: block; }
+
+    .card.drag-over {
+      border-color: var(--pink-deep);
+      background: #fff0f7;
+      box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.18);
+    }
+
     textarea {
       width: 100%;
       min-height: 170px;
+      max-height: 540px;
       resize: vertical;
       background: #fffafd;
       border: 2px solid #fbcfe8;
@@ -177,7 +229,13 @@
       line-height: 1.65;
       padding: 14px 16px;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s, height 0.15s ease;
+      overflow-y: auto;
+    }
+
+    textarea.expanded {
+      max-height: none;
+      overflow-y: hidden;
     }
 
     textarea:focus {
@@ -711,17 +769,24 @@
       <p>Dán đoạn tiếng Anh dài bao nhiêu cũng được — có ngay file MP3 chuẩn C1 để luyện dịch ✨</p>
     </header>
 
-    <!-- STEP 1: TEXT -->
-    <div class="card">
-      <div class="step-header">
+    <!-- STEP 1: TEXT & FILE UPLOAD -->
+    <div class="card" id="step1Card">
+      <div class="step-header" style="flex-wrap: wrap;">
         <div class="step-title">
           <span class="step-num">1</span>
-          <span>Dán đoạn tiếng Anh bạn muốn nghe</span>
+          <span>Dán chữ hoặc tải file Word / PDF</span>
         </div>
-        <button type="button" class="btn-clear" id="btnClear">Xóa chữ</button>
+        <div class="step-actions">
+          <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.txt,.md" style="display:none;" />
+          <button type="button" class="btn-upload" id="btnUpload">📂 Tải file lên (Word / PDF)</button>
+          <button type="button" class="btn-clear" id="btnExpand" title="Mở rộng hết ô chữ để đọc không bị khuất">⤢ Mở rộng</button>
+          <button type="button" class="btn-clear" id="btnClear">Xóa chữ</button>
+        </div>
       </div>
 
-      <textarea id="textInput" placeholder="Dán bài tiếng Anh vào đây... (hoặc bấm chọn 1 bài mẫu C1 bên dưới để thử ngay nhé!)"></textarea>
+      <div class="upload-status" id="uploadStatus"></div>
+
+      <textarea id="textInput" placeholder="Dán bài tiếng Anh vào đây, kéo thả file Word (.doc, .docx) / PDF vào khung này, hoặc bấm nút Tải file lên ở góc trên nhé 🌸"></textarea>
 
       <div class="text-footer">
         <div class="samples-row" id="samplesRow">
@@ -879,6 +944,7 @@
       blobUrl: null,
       previewBlobUrl: null,
       isPreviewPlaying: false,
+      isExpanded: false,
       abortController: null,
     };
 
@@ -921,10 +987,75 @@
       }
     }
 
+    function autoResizeTextarea() {
+      const ta = $('textInput');
+      ta.style.height = 'auto';
+      if (state.isExpanded) {
+        ta.style.height = `${Math.max(220, ta.scrollHeight + 8)}px`;
+      } else {
+        const target = Math.min(540, Math.max(170, ta.scrollHeight + 6));
+        ta.style.height = `${target}px`;
+      }
+    }
+
     function updateWordCount() {
       const text = $('textInput').value.trim();
       const words = text ? text.split(/\s+/).length : 0;
-      $('wordCountLabel').textContent = `${words} từ`;
+      const chars = text.length;
+      $('wordCountLabel').textContent = `${words.toLocaleString('vi-VN')} từ • ${chars.toLocaleString('vi-VN')} ký tự`;
+      autoResizeTextarea();
+    }
+
+    function setUploadStatus(msg) {
+      const box = $('uploadStatus');
+      if (!msg) {
+        box.classList.remove('visible');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.add('visible');
+      }
+    }
+
+    async function handleFileUpload(file) {
+      if (!file) return;
+      showError('');
+      const btn = $('btnUpload');
+      btn.disabled = true;
+      btn.textContent = '🌸 Đang quét chữ...';
+      setUploadStatus(`🌸 Đang đọc nội dung từ "${file.name}"...`);
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const res = await fetch('/api/extract-text', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Không quét được chữ từ file này.');
+        }
+
+        $('textInput').value = data.text || '';
+        const baseName = (data.filename || file.name)
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^a-zA-Z0-9-_]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        if (baseName) $('fileNameInput').value = baseName + '-c1';
+
+        updateWordCount();
+        setUploadStatus(`✅ Đã quét xong "${file.name}" — ${(data.word_count || 0).toLocaleString('vi-VN')} từ! Bạn có thể sửa lại chữ nếu cần rồi bấm Tạo file MP3 nhé 🌸`);
+      } catch (e) {
+        setUploadStatus('');
+        showError(e.message || 'Lỗi khi tải file lên.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📂 Tải file lên (Word / PDF)';
+        $('fileInput').value = '';
+      }
     }
 
     function showError(msg) {
@@ -1188,9 +1319,42 @@
     $('textInput').addEventListener('input', updateWordCount);
     $('btnClear').onclick = () => {
       $('textInput').value = '';
+      setUploadStatus('');
       updateWordCount();
       $('textInput').focus();
     };
+
+    $('btnExpand').onclick = () => {
+      state.isExpanded = !state.isExpanded;
+      $('textInput').classList.toggle('expanded', state.isExpanded);
+      $('btnExpand').textContent = state.isExpanded ? '⤡ Thu gọn' : '⤢ Mở rộng';
+      autoResizeTextarea();
+    };
+
+    $('btnUpload').onclick = () => $('fileInput').click();
+    $('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleFileUpload(file);
+    });
+
+    // Drag & drop Word / PDF / TXT onto Step 1 card
+    const step1 = $('step1Card');
+    ['dragenter', 'dragover'].forEach((ev) => {
+      step1.addEventListener(ev, (e) => {
+        e.preventDefault();
+        step1.classList.add('drag-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      step1.addEventListener(ev, (e) => {
+        e.preventDefault();
+        step1.classList.remove('drag-over');
+      });
+    });
+    step1.addEventListener('drop', (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleFileUpload(file);
+    });
 
     function stopPreview() {
       const pa = $('previewAudio');

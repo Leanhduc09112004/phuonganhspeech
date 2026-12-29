@@ -214,6 +214,9 @@ pub fn sample_c1_passages() -> Vec<SamplePassage> {
 fn escape_ssml_text(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
+        if ch.is_control() && !matches!(ch, '\n' | '\r' | '\t') {
+            continue;
+        }
         match ch {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
@@ -256,7 +259,7 @@ async fn synthesize_single_chunk(
     };
 
     let mut last_err = String::new();
-    for attempt in 0..3 {
+    for attempt in 0..5 {
         let attempt_res = tokio::time::timeout(std::time::Duration::from_secs(20), async {
             let mut client = connect_async()
                 .await
@@ -278,8 +281,9 @@ async fn synthesize_single_chunk(
             Err(_) => last_err = "TTS request timed out after 20s".to_string(),
         }
 
-        if attempt < 2 {
-            tokio::time::sleep(std::time::Duration::from_millis(300 * (attempt as u64 + 1))).await;
+        if attempt < 4 {
+            let backoff_ms = 400 * (attempt as u64 + 1) * (attempt as u64 + 1);
+            tokio::time::sleep(std::time::Duration::from_millis(backoff_ms.min(4000))).await;
         }
     }
 
@@ -322,9 +326,8 @@ pub async fn synthesize_practice_mp3(req: SynthesizeRequest) -> Result<Synthesis
     let pause_seconds = req.pause_seconds.clamp(0.5, 15.0);
     let pause_multiplier = req.pause_multiplier.clamp(0.5, 2.5);
 
-    // If pause_mode == "none" and repeat_count == 1 and only 1 short text, still synthesize by segments
-    // concurrently (up to 4 parallel connections) for speed and reliability on long passages.
-    let semaphore = Arc::new(Semaphore::new(4));
+    // Limit to 2 concurrent WebSocket connections to avoid Microsoft Edge connection resets (os error 104)
+    let semaphore = Arc::new(Semaphore::new(2));
 
     // Build synthesis jobs: each segment may have 1 or 2 passes (if repeat_count == 2 & repeat_slow_first)
     let mut handles = Vec::with_capacity(segments.len());
