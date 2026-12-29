@@ -389,8 +389,8 @@
       accent-color: var(--pink-deep);
     }
 
-    /* Main action buttons row */
-    .action-row {
+    /* Main Generate + Preview CTA row */
+    .cta-row {
       display: flex;
       gap: 10px;
       margin-top: 18px;
@@ -398,15 +398,16 @@
     }
 
     @media (max-width: 560px) {
-      .action-row { flex-direction: column; }
+      .cta-row { flex-direction: column; }
     }
 
     .btn-preview {
+      flex: 0.9;
       background: #fff;
-      border: 2px solid #f472b6;
       color: #be185d;
+      border: 2px solid #f9a8d4;
       border-radius: 18px;
-      padding: 15px 18px;
+      padding: 15px 16px;
       font-family: inherit;
       font-size: 0.98rem;
       font-weight: 800;
@@ -414,43 +415,33 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      white-space: nowrap;
+      gap: 8px;
       transition: all 0.16s ease;
     }
 
     .btn-preview:hover {
-      background: #fff0f7;
+      background: #fdf2f8;
+      border-color: var(--pink-deep);
       transform: translateY(-2px);
-      box-shadow: 0 8px 18px rgba(244, 114, 182, 0.2);
+    }
+
+    .btn-preview.playing {
+      background: #fce7f3;
+      border-color: var(--pink-deep);
+      color: #9d174d;
     }
 
     .btn-preview:disabled { opacity: 0.65; cursor: wait; transform: none; }
 
-    .btn-preview.playing {
-      background: #fce7f3;
-      border-color: #db2777;
-      color: #9d174d;
-    }
-
-    .preview-note {
-      margin-top: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-align: center;
-      font-weight: 600;
-    }
-
-    /* Main Generate CTA */
     .btn-main {
-      flex: 1;
+      flex: 1.3;
       background: linear-gradient(135deg, #f472b6 0%, #ec4899 100%);
       color: #ffffff;
       border: none;
       border-radius: 18px;
       padding: 16px 22px;
       font-family: inherit;
-      font-size: 1.06rem;
+      font-size: 1.05rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -459,6 +450,14 @@
       gap: 10px;
       box-shadow: 0 10px 24px rgba(236, 72, 153, 0.35);
       transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s;
+    }
+
+    .preview-hint {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
     }
 
     .btn-main:hover {
@@ -826,15 +825,17 @@
         </div>
       </details>
 
-      <div class="action-row">
+      <div class="cta-row">
         <button type="button" class="btn-preview" id="btnPreview">
-          <span>🎧 Nghe thử</span>
+          <span>🔊 Nghe thử</span>
         </button>
         <button type="button" class="btn-main" id="btnGenerate">
           <span>🎀 Tạo file MP3 ngay</span>
         </button>
       </div>
-      <div class="preview-note">💡 Mẹo: Bôi đen một đoạn bất kỳ rồi bấm <strong>Nghe thử</strong> để nghe đúng đoạn đó (không cần tải file).</div>
+      <div class="preview-hint">Mẹo: Bấm <b>Nghe thử</b> để nghe nhanh 2 câu đầu (hoặc bôi đen đoạn bất kỳ để nghe đúng đoạn đó) ✨</div>
+
+      <audio id="previewAudio" style="display:none;"></audio>
 
       <div class="progress-box" id="progressBox">
         <div class="progress-top">
@@ -870,8 +871,6 @@
     <footer>PhuongAnh Speech 🌸 Miễn phí 100% — Chúc bạn luyện dịch thật vui nhé!</footer>
   </div>
 
-  <audio id="previewAudio" style="display:none;"></audio>
-
   <script>
     const state = {
       voice: 'en-GB-SoniaNeural',
@@ -879,7 +878,7 @@
       rate: 0,
       blobUrl: null,
       previewBlobUrl: null,
-      previewPlaying: false,
+      isPreviewPlaying: false,
       abortController: null,
     };
 
@@ -1193,69 +1192,75 @@
       $('textInput').focus();
     };
 
-    function stopPreviewAudio() {
+    function stopPreview() {
       const pa = $('previewAudio');
       pa.pause();
       pa.currentTime = 0;
-      state.previewPlaying = false;
+      state.isPreviewPlaying = false;
       const btn = $('btnPreview');
       btn.classList.remove('playing');
-      btn.innerHTML = '<span>🎧 Nghe thử</span>';
+      btn.disabled = false;
+      btn.innerHTML = '<span>🔊 Nghe thử</span>';
     }
 
-    async function previewPassage() {
-      const btn = $('btnPreview');
-      if (state.previewPlaying) {
-        stopPreviewAudio();
+    async function previewSample() {
+      if (state.isPreviewPlaying) {
+        stopPreview();
         return;
       }
 
-      const ta = $('textInput');
-      const fullText = ta.value.trim();
+      const textarea = $('textInput');
+      const fullText = textarea.value.trim();
       if (!fullText) {
         showError('Bạn hãy dán một đoạn tiếng Anh vào Bước 1 trước nhé 🌸');
-        ta.focus();
+        textarea.focus();
         return;
       }
 
-      // If user highlighted text, preview that exact selection; otherwise take first ~2 sentences
-      const selected = ta.value.substring(ta.selectionStart, ta.selectionEnd).trim();
-      let snippet = selected;
-      if (!snippet) {
-        const sentences = fullText.match(/[^.!?]+[.!?]+/g);
-        if (sentences && sentences.length > 0) {
-          snippet = sentences.slice(0, 2).join(' ').trim();
-        } else {
-          snippet = fullText.slice(0, 320).trim();
-        }
+      // Use highlighted/selected text if any, otherwise take first ~2 sentences
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      let sampleText = '';
+      if (typeof start === 'number' && typeof end === 'number' && end > start) {
+        sampleText = textarea.value.slice(start, end).trim();
       }
-      if (snippet.length > 800) {
-        snippet = snippet.slice(0, 800).trim();
+
+      if (!sampleText) {
+        // Take up to first 2 sentences (max 380 chars) for quick 1-2s preview
+        const sentenceMatches = fullText.match(/[^.!?\n]+[.!?]?/g) || [fullText];
+        sampleText = sentenceMatches.slice(0, 2).join(' ').trim();
+        if (sampleText.length > 380) {
+          sampleText = sampleText.slice(0, 380).replace(/\s+\S*$/, '') + '.';
+        }
+      } else if (sampleText.length > 1200) {
+        sampleText = sampleText.slice(0, 1200);
       }
 
       showError('');
+      const btn = $('btnPreview');
       btn.disabled = true;
-      btn.innerHTML = '<span>🌸 Đang đọc...</span>';
+      btn.innerHTML = '<span>🌸 Đang đọc thử...</span>';
 
       const chosenVoice = $('extraVoiceSelect').value || state.voice;
+
       try {
         const res = await fetch('/api/synthesize', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            text: snippet,
+            text: sampleText,
             voice: chosenVoice,
             rate: state.rate,
             pitch: 0,
             pause_mode: state.style === 'smooth' ? 'none' : 'fixed',
-            pause_seconds: 1.5,
+            pause_seconds: 1.0,
             repeat_count: 1,
             split_clauses: false,
           }),
         });
         if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: 'Chưa nghe thử được, bạn thử lại nhé!' }));
-          throw new Error(err.error || 'Chưa nghe thử được, bạn thử lại nhé!');
+          const err = await res.json().catch(() => ({ error: 'Không nghe thử được, bạn thử lại nhé!' }));
+          throw new Error(err.error || 'Không nghe thử được, bạn thử lại nhé!');
         }
         const blob = await res.blob();
         if (state.previewBlobUrl) URL.revokeObjectURL(state.previewBlobUrl);
@@ -1263,22 +1268,24 @@
 
         const pa = $('previewAudio');
         pa.src = state.previewBlobUrl;
-        pa.onended = () => stopPreviewAudio();
+        pa.onended = stopPreview;
         await pa.play();
 
-        state.previewPlaying = true;
-        btn.classList.add('playing');
-        btn.innerHTML = '<span>⏹ Dừng nghe</span>';
-      } catch (e) {
-        stopPreviewAudio();
-        showError(e.message || 'Không phát được âm thanh thử.');
-      } finally {
+        state.isPreviewPlaying = true;
         btn.disabled = false;
+        btn.classList.add('playing');
+        btn.innerHTML = '<span>⏹ Dừng nghe thử</span>';
+      } catch (e) {
+        stopPreview();
+        showError(e.message || 'Không nghe thử được, bạn thử lại nhé!');
       }
     }
 
-    $('btnPreview').onclick = previewPassage;
-    $('btnGenerate').onclick = generateMp3;
+    $('btnPreview').onclick = previewSample;
+    $('btnGenerate').onclick = () => {
+      stopPreview();
+      generateMp3();
+    };
     $('btnCancel').onclick = () => {
       if (state.abortController) state.abortController.abort();
     };
