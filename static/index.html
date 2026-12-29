@@ -389,17 +389,68 @@
       accent-color: var(--pink-deep);
     }
 
+    /* Main action buttons row */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 560px) {
+      .action-row { flex-direction: column; }
+    }
+
+    .btn-preview {
+      background: #fff;
+      border: 2px solid #f472b6;
+      color: #be185d;
+      border-radius: 18px;
+      padding: 15px 18px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .btn-preview:hover {
+      background: #fff0f7;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(244, 114, 182, 0.2);
+    }
+
+    .btn-preview:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+    .btn-preview.playing {
+      background: #fce7f3;
+      border-color: #db2777;
+      color: #9d174d;
+    }
+
+    .preview-note {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 600;
+    }
+
     /* Main Generate CTA */
     .btn-main {
-      width: 100%;
-      margin-top: 18px;
+      flex: 1;
       background: linear-gradient(135deg, #f472b6 0%, #ec4899 100%);
       color: #ffffff;
       border: none;
       border-radius: 18px;
       padding: 16px 22px;
       font-family: inherit;
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -775,9 +826,15 @@
         </div>
       </details>
 
-      <button type="button" class="btn-main" id="btnGenerate">
-        <span>🎀 Tạo file MP3 ngay</span>
-      </button>
+      <div class="action-row">
+        <button type="button" class="btn-preview" id="btnPreview">
+          <span>🎧 Nghe thử</span>
+        </button>
+        <button type="button" class="btn-main" id="btnGenerate">
+          <span>🎀 Tạo file MP3 ngay</span>
+        </button>
+      </div>
+      <div class="preview-note">💡 Mẹo: Bôi đen một đoạn bất kỳ rồi bấm <strong>Nghe thử</strong> để nghe đúng đoạn đó (không cần tải file).</div>
 
       <div class="progress-box" id="progressBox">
         <div class="progress-top">
@@ -813,12 +870,16 @@
     <footer>PhuongAnh Speech 🌸 Miễn phí 100% — Chúc bạn luyện dịch thật vui nhé!</footer>
   </div>
 
+  <audio id="previewAudio" style="display:none;"></audio>
+
   <script>
     const state = {
       voice: 'en-GB-SoniaNeural',
       style: 'translate', // 'translate' | 'repeat' | 'smooth'
       rate: 0,
       blobUrl: null,
+      previewBlobUrl: null,
+      previewPlaying: false,
       abortController: null,
     };
 
@@ -1132,6 +1193,91 @@
       $('textInput').focus();
     };
 
+    function stopPreviewAudio() {
+      const pa = $('previewAudio');
+      pa.pause();
+      pa.currentTime = 0;
+      state.previewPlaying = false;
+      const btn = $('btnPreview');
+      btn.classList.remove('playing');
+      btn.innerHTML = '<span>🎧 Nghe thử</span>';
+    }
+
+    async function previewPassage() {
+      const btn = $('btnPreview');
+      if (state.previewPlaying) {
+        stopPreviewAudio();
+        return;
+      }
+
+      const ta = $('textInput');
+      const fullText = ta.value.trim();
+      if (!fullText) {
+        showError('Bạn hãy dán một đoạn tiếng Anh vào Bước 1 trước nhé 🌸');
+        ta.focus();
+        return;
+      }
+
+      // If user highlighted text, preview that exact selection; otherwise take first ~2 sentences
+      const selected = ta.value.substring(ta.selectionStart, ta.selectionEnd).trim();
+      let snippet = selected;
+      if (!snippet) {
+        const sentences = fullText.match(/[^.!?]+[.!?]+/g);
+        if (sentences && sentences.length > 0) {
+          snippet = sentences.slice(0, 2).join(' ').trim();
+        } else {
+          snippet = fullText.slice(0, 320).trim();
+        }
+      }
+      if (snippet.length > 800) {
+        snippet = snippet.slice(0, 800).trim();
+      }
+
+      showError('');
+      btn.disabled = true;
+      btn.innerHTML = '<span>🌸 Đang đọc...</span>';
+
+      const chosenVoice = $('extraVoiceSelect').value || state.voice;
+      try {
+        const res = await fetch('/api/synthesize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: snippet,
+            voice: chosenVoice,
+            rate: state.rate,
+            pitch: 0,
+            pause_mode: state.style === 'smooth' ? 'none' : 'fixed',
+            pause_seconds: 1.5,
+            repeat_count: 1,
+            split_clauses: false,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: 'Chưa nghe thử được, bạn thử lại nhé!' }));
+          throw new Error(err.error || 'Chưa nghe thử được, bạn thử lại nhé!');
+        }
+        const blob = await res.blob();
+        if (state.previewBlobUrl) URL.revokeObjectURL(state.previewBlobUrl);
+        state.previewBlobUrl = URL.createObjectURL(blob);
+
+        const pa = $('previewAudio');
+        pa.src = state.previewBlobUrl;
+        pa.onended = () => stopPreviewAudio();
+        await pa.play();
+
+        state.previewPlaying = true;
+        btn.classList.add('playing');
+        btn.innerHTML = '<span>⏹ Dừng nghe</span>';
+      } catch (e) {
+        stopPreviewAudio();
+        showError(e.message || 'Không phát được âm thanh thử.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    $('btnPreview').onclick = previewPassage;
     $('btnGenerate').onclick = generateMp3;
     $('btnCancel').onclick = () => {
       if (state.abortController) state.abortController.abort();
