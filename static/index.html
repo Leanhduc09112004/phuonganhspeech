@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PhuongAnh Speech 🌸 Luyện Dịch Tiếng Anh C1</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fbcfe8'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='32' fill='url(%23g)'/%3E%3Cpath d='M30 62a30 30 0 0 1 60 0' fill='none' stroke='%23be185d' stroke-width='7' stroke-linecap='round'/%3E%3Cellipse cx='46' cy='34' rx='8' ry='18' fill='%23fff' stroke='%23f472b6' stroke-width='3'/%3E%3Cellipse cx='74' cy='34' rx='8' ry='18' fill='%23fff' stroke='%23f472b6' stroke-width='3'/%3E%3Cellipse cx='46' cy='35' rx='4' ry='11' fill='%23fbcfe8'/%3E%3Cellipse cx='74' cy='35' rx='4' ry='11' fill='%23fbcfe8'/%3E%3Ccircle cx='60' cy='68' r='26' fill='%23fff'/%3E%3Crect x='22' y='54' width='13' height='24' rx='6.5' fill='%23ec4899'/%3E%3Crect x='85' y='54' width='13' height='24' rx='6.5' fill='%23ec4899'/%3E%3Ccircle cx='50' cy='65' r='3.5' fill='%234a2545'/%3E%3Ccircle cx='70' cy='65' r='3.5' fill='%234a2545'/%3E%3Cellipse cx='43' cy='72' rx='4.5' ry='2.8' fill='%23f9a8d4'/%3E%3Cellipse cx='77' cy='72' rx='4.5' ry='2.8' fill='%23f9a8d4'/%3E%3Cpath d='M55 74q5 5 10 0' fill='none' stroke='%23ec4899' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -86,14 +87,20 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 22px;
-      background: linear-gradient(135deg, #fbcfe8, #f472b6);
-      font-size: 32px;
-      box-shadow: 0 10px 24px rgba(244, 114, 182, 0.32);
+      width: 78px;
+      height: 78px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #ffe4f1, #fbcfe8);
+      box-shadow: 0 12px 28px rgba(244, 114, 182, 0.32);
+      border: 3px solid #ffffff;
       margin-bottom: 12px;
       animation: floatBounce 3.2s ease-in-out infinite;
+    }
+
+    .mascot svg {
+      width: 68px;
+      height: 68px;
+      display: block;
     }
 
     @keyframes floatBounce {
@@ -431,6 +438,67 @@
       40% { transform: scale(1.15); opacity: 1; }
     }
 
+    /* Cute progress bar box for long documents */
+    .progress-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #fff5fa;
+      border: 2px solid #fbcfe8;
+    }
+
+    .progress-box.visible { display: block; }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #9d174d;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #fce7f3;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f472b6, #ec4899, #f472b6);
+      background-size: 200% 100%;
+      transition: width 0.35s ease;
+      animation: shimmer 1.8s linear infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: 0% 0; }
+    }
+
+    .btn-cancel {
+      background: #fff;
+      border: 1.5px solid #fda4af;
+      color: #be123c;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-cancel:hover { background: #fff1f2; }
+
     /* Error box */
     .error-box {
       display: none;
@@ -557,9 +625,40 @@
 
   <div class="container">
     <header>
-      <div class="mascot">🌸</div>
+      <div class="mascot" aria-label="PhuongAnh Speech Logo">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <!-- Headphones band -->
+          <path d="M27 64a33 33 0 0 1 66 0" fill="none" stroke="#db2777" stroke-width="7.5" stroke-linecap="round"/>
+          <!-- Bunny ears -->
+          <ellipse cx="45" cy="31" rx="8.5" ry="19" fill="#ffffff" stroke="#f472b6" stroke-width="3"/>
+          <ellipse cx="75" cy="31" rx="8.5" ry="19" fill="#ffffff" stroke="#f472b6" stroke-width="3"/>
+          <ellipse cx="45" cy="33" rx="4.2" ry="11.5" fill="#fbcfe8"/>
+          <ellipse cx="75" cy="33" rx="4.2" ry="11.5" fill="#fbcfe8"/>
+          <!-- Head -->
+          <circle cx="60" cy="69" r="27" fill="#ffffff" stroke="#fbcfe8" stroke-width="2.5"/>
+          <!-- Headphone earcups -->
+          <rect x="19" y="55" width="14" height="26" rx="7" fill="#ec4899"/>
+          <rect x="87" y="55" width="14" height="26" rx="7" fill="#ec4899"/>
+          <rect x="23" y="61" width="4" height="14" rx="2" fill="#fbcfe8"/>
+          <rect x="93" y="61" width="4" height="14" rx="2" fill="#fbcfe8"/>
+          <!-- Cute eyes with sparkles -->
+          <circle cx="49" cy="66" r="4" fill="#4a2545"/>
+          <circle cx="71" cy="66" r="4" fill="#4a2545"/>
+          <circle cx="47.5" cy="64.5" r="1.4" fill="#ffffff"/>
+          <circle cx="69.5" cy="64.5" r="1.4" fill="#ffffff"/>
+          <!-- Rosy cheeks -->
+          <ellipse cx="41" cy="73" rx="5" ry="3" fill="#f9a8d4" opacity="0.85"/>
+          <ellipse cx="79" cy="73" rx="5" ry="3" fill="#f9a8d4" opacity="0.85"/>
+          <!-- Cute smile & nose -->
+          <polygon points="57.5,71 62.5,71 60,73.8" fill="#f472b6"/>
+          <path d="M54 76q6 5.5 12 0" fill="none" stroke="#ec4899" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- Floating music note -->
+          <text x="92" y="29" font-size="18" fill="#ec4899">♪</text>
+          <text x="14" y="34" font-size="14" fill="#f472b6">✦</text>
+        </svg>
+      </div>
       <h1>PhuongAnh Speech</h1>
-      <p>Dán đoạn tiếng Anh vào là có ngay file MP3 phát âm chuẩn C1 để luyện dịch ✨</p>
+      <p>Dán đoạn tiếng Anh dài bao nhiêu cũng được — có ngay file MP3 chuẩn C1 để luyện dịch ✨</p>
     </header>
 
     <!-- STEP 1: TEXT -->
@@ -680,6 +779,16 @@
         <span>🎀 Tạo file MP3 ngay</span>
       </button>
 
+      <div class="progress-box" id="progressBox">
+        <div class="progress-top">
+          <span id="progressText">🌸 Đang chuẩn bị...</span>
+          <button type="button" class="btn-cancel" id="btnCancel">Hủy</button>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
       <div class="error-box" id="errorBox"></div>
     </div>
 
@@ -710,6 +819,7 @@
       style: 'translate', // 'translate' | 'repeat' | 'smooth'
       rate: 0,
       blobUrl: null,
+      abortController: null,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -800,6 +910,72 @@
       } catch {}
     }
 
+    function formatSize(bytes) {
+      if (bytes >= 1024 * 1024) {
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    function chunkSegments(segments, maxSentences = 12, maxChars = 2400) {
+      const batches = [];
+      let current = [];
+      let currentChars = 0;
+
+      for (const seg of segments) {
+        const len = seg.length;
+        if (current.length > 0 && (current.length >= maxSentences || currentChars + len > maxChars)) {
+          batches.push(current);
+          current = [];
+          currentChars = 0;
+        }
+        current.push(seg);
+        currentChars += len;
+      }
+      if (current.length > 0) batches.push(current);
+      return batches;
+    }
+
+    async function synthesizeBatchWithRetry(payload, signal, maxRetries = 2) {
+      let lastErr = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        try {
+          const res = await fetch('/api/synthesize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal,
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ error: 'Lỗi server khi tạo giọng đọc.' }));
+            throw new Error(err.error || 'Lỗi server khi tạo giọng đọc.');
+          }
+          const durationMs = parseInt(res.headers.get('x-total-duration-ms') || '0', 10);
+          const buffer = await res.arrayBuffer();
+          return { buffer, durationMs };
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
+          lastErr = err;
+          if (attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastErr || new Error('Không thể tạo giọng đọc, bạn thử lại nhé!');
+    }
+
+    function setProgress(visible, percent = 0, text = '') {
+      const box = $('progressBox');
+      if (!visible) {
+        box.classList.remove('visible');
+        return;
+      }
+      box.classList.add('visible');
+      $('progressFill').style.width = `${Math.min(100, Math.max(0, percent))}%`;
+      $('progressText').textContent = text;
+    }
+
     async function generateMp3() {
       const text = $('textInput').value.trim();
       if (!text) {
@@ -813,39 +989,79 @@
       btn.disabled = true;
       btn.innerHTML = '<span>Đang tạo giọng đọc C1 cho bạn</span><span class="loading-dots"><span></span><span></span><span></span></span>';
 
+      state.abortController = new AbortController();
+      const signal = state.abortController.signal;
+
       const chosenVoice = $('extraVoiceSelect').value || state.voice;
       const pauseMode = state.style === 'smooth' ? 'none' : 'dynamic';
       const repeatCount = state.style === 'repeat' ? 2 : 1;
       const repeatSlowFirst = state.style === 'repeat';
+      const splitClauses = $('splitClauses').checked;
+      const pauseMultiplier = parseFloat($('pauseMultiplier').value);
 
       try {
-        const res = await fetch('/api/synthesize', {
+        setProgress(true, 4, '🌸 Đang tách câu thông minh...');
+
+        const prevRes = await fetch('/api/preview-segments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text,
-            voice: chosenVoice,
-            rate: state.rate,
-            pitch: 0,
-            pause_mode: pauseMode,
-            pause_multiplier: parseFloat($('pauseMultiplier').value),
-            repeat_count: repeatCount,
-            repeat_slow_first: repeatSlowFirst,
-            split_clauses: $('splitClauses').checked,
-          }),
+          body: JSON.stringify({ text, split_clauses: splitClauses }),
+          signal,
         });
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: 'Chưa tạo được file, bạn thử lại nhé!' }));
-          throw new Error(err.error || 'Chưa tạo được file, bạn thử lại nhé!');
+        if (!prevRes.ok) {
+          throw new Error('Không tách được câu từ văn bản này, bạn thử lại nhé!');
+        }
+        const prevData = await prevRes.json();
+        const allSegments = prevData.segments || [];
+        if (allSegments.length === 0) {
+          throw new Error('Không tìm thấy câu tiếng Anh hợp lệ để đọc 🌸');
         }
 
-        const segs = res.headers.get('x-segment-count') || '';
-        const durationMs = parseInt(res.headers.get('x-total-duration-ms') || '0', 10);
-        const blob = await res.blob();
+        const batches = chunkSegments(allSegments, 12, 2400);
+        const mp3Buffers = [];
+        let totalDurationMs = 0;
+
+        for (let i = 0; i < batches.length; i++) {
+          const pctBefore = Math.round((i / batches.length) * 100);
+          setProgress(
+            true,
+            Math.max(8, pctBefore),
+            `🌸 Đang tạo phần ${i + 1}/${batches.length} (${pctBefore}%)...`
+          );
+
+          const { buffer, durationMs } = await synthesizeBatchWithRetry(
+            {
+              segments: batches[i],
+              is_last_batch: i === batches.length - 1,
+              voice: chosenVoice,
+              rate: state.rate,
+              pitch: 0,
+              pause_mode: pauseMode,
+              pause_multiplier: pauseMultiplier,
+              repeat_count: repeatCount,
+              repeat_slow_first: repeatSlowFirst,
+              split_clauses: false,
+            },
+            signal
+          );
+
+          mp3Buffers.push(buffer);
+          totalDurationMs += durationMs;
+
+          const pctAfter = Math.round(((i + 1) / batches.length) * 100);
+          setProgress(
+            true,
+            pctAfter,
+            i + 1 === batches.length
+              ? '🎀 Đang ghép tất cả thành 1 file MP3 hoàn chỉnh...'
+              : `🌸 Đã xong phần ${i + 1}/${batches.length} (${pctAfter}%)`
+          );
+        }
+
+        const mergedBlob = new Blob(mp3Buffers, { type: 'audio/mpeg' });
 
         if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
-        state.blobUrl = URL.createObjectURL(blob);
+        state.blobUrl = URL.createObjectURL(mergedBlob);
 
         const audio = $('audioPlayer');
         audio.src = state.blobUrl;
@@ -858,13 +1074,20 @@
         dl.href = state.blobUrl;
         dl.download = `${rawName || 'luyen-dich-c1'}.mp3`;
 
-        $('resultMeta').textContent = `${segs} câu • ${formatDuration(durationMs)}`;
+        $('resultMeta').textContent = `${allSegments.length} câu • ${formatDuration(totalDurationMs)} • ${formatSize(mergedBlob.size)}`;
         $('resultCard').classList.add('visible');
+        setProgress(false);
         celebrate(btn);
         $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
       } catch (e) {
-        showError(e.message);
+        setProgress(false);
+        if (e.name === 'AbortError') {
+          showError('Đã dừng tạo file theo yêu cầu của bạn 🌸');
+        } else {
+          showError(e.message || 'Có lỗi xảy ra, bạn thử lại nhé!');
+        }
       } finally {
+        state.abortController = null;
         btn.disabled = false;
         btn.innerHTML = '<span>🎀 Tạo file MP3 ngay</span>';
       }
@@ -910,6 +1133,9 @@
     };
 
     $('btnGenerate').onclick = generateMp3;
+    $('btnCancel').onclick = () => {
+      if (state.abortController) state.abortController.abort();
+    };
     $('btnBack5').onclick = () => {
       const a = $('audioPlayer');
       a.currentTime = Math.max(0, a.currentTime - 5);

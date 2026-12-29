@@ -3,7 +3,7 @@ mod splitter;
 mod tts;
 
 use axum::{
-    extract::Json,
+    extract::{DefaultBodyLimit, Json},
     http::{header, HeaderValue, StatusCode},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -56,6 +56,7 @@ async fn main() {
         .route("/api/samples", get(samples_handler))
         .route("/api/preview-segments", post(preview_segments_handler))
         .route("/api/synthesize", post(synthesize_handler))
+        .layer(DefaultBodyLimit::max(5 * 1024 * 1024))
         .layer(cors);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());

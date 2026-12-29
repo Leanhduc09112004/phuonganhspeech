@@ -27,7 +27,14 @@ pub struct SamplePassage {
 
 #[derive(Debug, Deserialize)]
 pub struct SynthesizeRequest {
+    #[serde(default)]
     pub text: String,
+    /// Optional pre-split segments (used by client-side batching for ultra-long documents)
+    #[serde(default)]
+    pub segments: Option<Vec<String>>,
+    /// Whether this batch is the last batch of a multi-batch document
+    #[serde(default = "default_true")]
+    pub is_last_batch: bool,
     #[serde(default = "default_voice")]
     pub voice: String,
     /// Speaking rate offset in percentage: -40 to +40 (0 = 1.0x)
@@ -54,6 +61,10 @@ pub struct SynthesizeRequest {
     /// Split long sentences (>18 words) into sense-group clauses
     #[serde(default)]
     pub split_clauses: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_voice() -> String {
@@ -276,24 +287,40 @@ async fn synthesize_single_chunk(
 }
 
 pub async fn synthesize_practice_mp3(req: SynthesizeRequest) -> Result<SynthesisResult, String> {
-    let trimmed = req.text.trim();
-    if trimmed.is_empty() {
-        return Err("Vui lòng nhập nội dung tiếng Anh cần chuyển đổi.".to_string());
-    }
-    if trimmed.chars().count() > 15_000 {
-        return Err("Văn bản tối đa 15.000 ký tự mỗi lần chuyển đổi.".to_string());
-    }
+    let segments: Vec<String> = if let Some(pre_split) = req.segments {
+        let cleaned: Vec<String> = pre_split
+            .into_iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if cleaned.is_empty() {
+            return Err("Không tìm thấy câu hợp lệ để đọc.".to_string());
+        }
+        let total_chars: usize = cleaned.iter().map(|s| s.chars().count()).sum();
+        if total_chars > 20_000 {
+            return Err("Mỗi phần gửi lên tối đa 20.000 ký tự.".to_string());
+        }
+        cleaned
+    } else {
+        let trimmed = req.text.trim();
+        if trimmed.is_empty() {
+            return Err("Vui lòng nhập nội dung tiếng Anh cần chuyển đổi.".to_string());
+        }
+        if trimmed.chars().count() > 20_000 {
+            return Err("Văn bản gửi 1 lần tối đa 20.000 ký tự.".to_string());
+        }
+        let segs = split_text(trimmed, req.split_clauses);
+        if segs.is_empty() {
+            return Err("Không tìm thấy câu hợp lệ để đọc.".to_string());
+        }
+        segs
+    };
 
     let rate = req.rate.clamp(-40, 40);
     let pitch = req.pitch.clamp(-20, 20);
     let repeat_count = req.repeat_count.clamp(1, 2);
     let pause_seconds = req.pause_seconds.clamp(0.5, 15.0);
     let pause_multiplier = req.pause_multiplier.clamp(0.5, 2.5);
-
-    let segments = split_text(trimmed, req.split_clauses);
-    if segments.is_empty() {
-        return Err("Không tìm thấy câu hợp lệ để đọc.".to_string());
-    }
 
     // If pause_mode == "none" and repeat_count == 1 and only 1 short text, still synthesize by segments
     // concurrently (up to 4 parallel connections) for speed and reliability on long passages.
@@ -336,8 +363,8 @@ pub async fn synthesize_practice_mp3(req: SynthesizeRequest) -> Result<Synthesis
 
         let pause_ms: u64 = match req.pause_mode.as_str() {
             "none" => {
-                // Natural brief sentence gap (350ms) between sentences
-                if idx + 1 < total_segments { 350 } else { 0 }
+                // Natural brief sentence gap (350ms) between sentences (and between batches)
+                if idx + 1 < total_segments || !req.is_last_batch { 350 } else { 0 }
             }
             "fixed" => (pause_seconds * 1000.0).round() as u64,
             _ => {
